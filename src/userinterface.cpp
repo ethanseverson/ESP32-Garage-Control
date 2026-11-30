@@ -1,9 +1,10 @@
 #include <Arduino.h>
 #include <PubSubClient.h>
-extern PubSubClient mqttClient;
 #include <TFT_eSPI.h>
 #include <WiFi.h>
 #include "userinterface.h"
+#include "configuration.h"
+extern PubSubClient mqttClient;
 
 extern TFT_eSPI tft;
 extern volatile bool lightsOn;
@@ -63,7 +64,7 @@ static String formatUptimeForDisplay(unsigned long uptimeSeconds, int maxWidthPx
 }
 
 void drawStatusScreen(bool force) {
-  if (!force && lastStatus.lightsCountdown != lightsCountdown || lastStatus.lightsOn != lightsOn) {
+  if (!force && (lastStatus.lightsCountdown != lightsCountdown || lastStatus.lightsOn != lightsOn)) {
         tft.setTextSize(2);
         tft.setTextColor(TFT_YELLOW, TFT_BLACK);
         tft.setCursor(10, 10);
@@ -181,9 +182,9 @@ void drawDiagWiFi() {
   }
   tft.setCursor(10, 90);
   tft.print("Uptime: ");
-  static unsigned long wifiStart = millis();
+  extern unsigned long wifiConnectedAt;
   if (WiFi.status() == WL_CONNECTED) {
-    unsigned long uptime = (millis() - wifiStart) / 1000;
+    unsigned long uptime = (millis() - wifiConnectedAt) / 1000;
     int maxValueWidth = tft.width() - tft.getCursorX() - 10;
     tft.println(formatUptimeForDisplay(uptime, maxValueWidth));
   } else {
@@ -198,8 +199,6 @@ void drawDiagWiFi() {
   }
 
 }
-extern PubSubClient mqttClient;
-#include "configuration.h"
 void drawDiagMQTT() {
   tft.fillScreen(TFT_BLACK);
   tft.setTextSize(2);

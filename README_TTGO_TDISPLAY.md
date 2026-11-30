@@ -5,21 +5,27 @@
 To build and upload for the LilyGO TTGO T-Display using PlatformIO, you must:
 
 1. Open the file:
-   `.pio/libdeps/esp32dev/TFT_eSPI/User_Setup_Select.h` (or the corresponding path for your board)
+   `.pio/libdeps/ttgo-lora32-v1/TFT_eSPI/User_Setup_Select.h`
 
-2. Uncomment the following line (remove the `//` at the start):
+2. Comment out the default setup line:
+
+   //#include <User_Setup.h>           // Default setup is root library folder
+
+3. Uncomment the TTGO T-Display line (remove the `//` at the start):
 
    #include <User_Setups/Setup25_TTGO_T_Display.h>    // Setup file for ESP32 and TTGO T-Display ST7789V SPI bus TFT
 
-3. Save the file.
+   **Only one `#include` line should be active at a time — having both uncommented causes wrong orientation and display glitches.**
 
-4. Clean and rebuild your project:
+4. Save the file.
+
+5. Clean and rebuild your project:
    ```
    pio run --target clean
    pio run
    ```
 
-5. Upload as usual.
+6. Upload as usual.
 
 ---
 
@@ -32,6 +38,8 @@ PlatformIO manages libraries in `.pio/libdeps` and does not always use your cust
 ---
 
 ## Quick Reference
-- Edit `.pio/libdeps/esp32dev/TFT_eSPI/User_Setup_Select.h`
+- Edit `.pio/libdeps/ttgo-lora32-v1/TFT_eSPI/User_Setup_Select.h`
+- Comment out `#include <User_Setup.h>` (the default line)
 - Uncomment `#include <User_Setups/Setup25_TTGO_T_Display.h>`
+- Only ONE include should be active at a time
 - Save, clean, build, and upload

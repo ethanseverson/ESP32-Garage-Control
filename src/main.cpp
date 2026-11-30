@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <driver/gpio.h>
 #include <TFT_eSPI.h>
 #include <Button2.h>
 #include <WiFi.h>
@@ -28,6 +29,7 @@ unsigned long lastDiagSubMenuUpdate = 0;
 volatile bool gdCountdownActive = false;
 volatile int gdCountdown = 0;
 unsigned long gdCountdownStart = 0;
+unsigned long wifiConnectedAt = 0;
 const unsigned long MENU_TIMEOUT = 30000;
 TFT_eSPI tft = TFT_eSPI();
 Button2 btnTop(BUTTON_TOP);
@@ -174,6 +176,9 @@ void wifiTask(void *pvParameters) {
       while (WiFi.status() != WL_CONNECTED && millis() - startAttempt < 10000) {
         vTaskDelay(500 / portTICK_PERIOD_MS);
       }
+      if (WiFi.status() == WL_CONNECTED) {
+        wifiConnectedAt = millis();
+      }
     }
     vTaskDelay(2000 / portTICK_PERIOD_MS); // Check every 2s
   }
@@ -196,7 +201,7 @@ void operateGarageDoor(const String &door) {
     return;
   }
   digitalWrite(relayPin, LOW);
-  delay(500); // Hold LOW for 500ms
+  delay(500); // Hold LOW for 500ms (active LOW relay)
   digitalWrite(relayPin, HIGH);
 }
 
@@ -326,6 +331,8 @@ void setup() {
   pinMode(LIGHT_RELAY_PIN, OUTPUT);
   pinMode(GARAGE_DOOR_W_RELAY_PIN, OUTPUT);
   pinMode(GARAGE_DOOR_E_RELAY_PIN, OUTPUT);
+  gpio_set_pull_mode((gpio_num_t)GARAGE_DOOR_W_RELAY_PIN, GPIO_PULLUP_ONLY);
+  gpio_set_pull_mode((gpio_num_t)GARAGE_DOOR_E_RELAY_PIN, GPIO_PULLUP_ONLY);
   pinMode(TIMER_RESET_PIN, INPUT_PULLUP);
   pinMode(REED_WEST_PIN, INPUT_PULLUP);
   pinMode(REED_EAST_PIN, INPUT_PULLUP);
@@ -333,8 +340,8 @@ void setup() {
   pinMode(BUTTON_BOTTOM, INPUT_PULLUP);
 
   digitalWrite(LIGHT_RELAY_PIN, HIGH); // Relay off (active LOW)
-  digitalWrite(GARAGE_DOOR_W_RELAY_PIN, HIGH);
-  digitalWrite(GARAGE_DOOR_E_RELAY_PIN, HIGH);
+  digitalWrite(GARAGE_DOOR_W_RELAY_PIN, HIGH);  // Relay idle (active LOW)
+  digitalWrite(GARAGE_DOOR_E_RELAY_PIN, HIGH);  // Relay idle (active LOW)
 
   // Initial relay state: ON, start 30s countdown
   setLightRelay(true);
