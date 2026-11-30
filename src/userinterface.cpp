@@ -31,6 +31,37 @@ struct StatusScreenState {
 };
 static StatusScreenState lastStatus = {false, 0, false, false, false, false};
 
+static String formatUptimeForDisplay(unsigned long uptimeSeconds, int maxWidthPx) {
+  unsigned long days = uptimeSeconds / 86400;
+  unsigned long hours = (uptimeSeconds % 86400) / 3600;
+  unsigned long mins = (uptimeSeconds % 3600) / 60;
+  unsigned long secs = uptimeSeconds % 60;
+
+  String candidates[8];
+  int count = 0;
+
+  if (days > 0) {
+    candidates[count++] = String(days) + "d " + String(hours) + "h " + String(mins) + "m " + String(secs) + "s";
+    candidates[count++] = String(days) + "d " + String(hours) + "h " + String(mins) + "m";
+    candidates[count++] = String(days) + "d " + String(hours) + "h";
+    candidates[count++] = String(days) + "d";
+  } else if (hours > 0) {
+    candidates[count++] = String(hours) + "h " + String(mins) + "m " + String(secs) + "s";
+    candidates[count++] = String(hours) + "h " + String(mins) + "m";
+    candidates[count++] = String(hours) + "h";
+  } else {
+    candidates[count++] = String(mins) + "m " + String(secs) + "s";
+  }
+  candidates[count++] = String(secs) + "s";
+
+  for (int i = 0; i < count; ++i) {
+    if (tft.textWidth(candidates[i]) <= maxWidthPx) {
+      return candidates[i];
+    }
+  }
+  return candidates[count - 1];
+}
+
 void drawStatusScreen(bool force) {
   if (!force && lastStatus.lightsCountdown != lightsCountdown || lastStatus.lightsOn != lightsOn) {
         tft.setTextSize(2);
@@ -153,11 +184,8 @@ void drawDiagWiFi() {
   static unsigned long wifiStart = millis();
   if (WiFi.status() == WL_CONNECTED) {
     unsigned long uptime = (millis() - wifiStart) / 1000;
-    unsigned long mins = uptime / 60;
-    unsigned long secs = uptime % 60;
-    char buf[16];
-    snprintf(buf, sizeof(buf), "%lu:%02lu", mins, secs);
-    tft.println(buf);
+    int maxValueWidth = tft.width() - tft.getCursorX() - 10;
+    tft.println(formatUptimeForDisplay(uptime, maxValueWidth));
   } else {
     tft.println("--");
   }
@@ -210,11 +238,8 @@ void drawDiagESP32() {
   tft.setCursor(10, 65);
   tft.print("Uptime: ");
   unsigned long uptime = millis() / 1000;
-  unsigned long mins = uptime / 60;
-  unsigned long secs = uptime % 60;
-  char buf[16];
-  snprintf(buf, sizeof(buf), "%lu:%02lu", mins, secs);
-  tft.println(buf);
+  int maxValueWidth = tft.width() - tft.getCursorX() - 10;
+  tft.println(formatUptimeForDisplay(uptime, maxValueWidth));
 #ifdef CONFIG_FREERTOS_USE_TRACE_FACILITY
   tft.setCursor(10, 90);
   tft.print("Tasks: ");
